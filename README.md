@@ -1,5 +1,7 @@
 ![Sakuio](https://socialify.git.ci/sakuio-monitor/Sakuio/image?forks=1&issues=1&language=1&name=1&owner=1&pulls=1&stargazers=1&theme=Light&logo=https%3A%2F%2Fraw.githubusercontent.com%2Fsakuio-monitor%2FSakuio%2Fmain%2Fassets%2Fsakuio-icon.svg)
 
+> **No-remote-control fork** of [sakuio-monitor/Sakuio](https://github.com/sakuio-monitor/Sakuio): web terminal, file manager, remote exec, relay and agent self-update are removed from the source. Online install below downloads this fork's releases.
+
 [English](./README.md) | [简体中文](./README_zh-cn.md)
 
 Sakuio is a lightweight, low-resource self-hosted server monitoring and probe platform. A small agent collects node metrics, while the web interface provides live status, historical charts, alerts, and a theme system. This fork has no remote-control capability: no web terminal, file manager, or remote command execution, and agents have no self-update mechanism.
@@ -23,8 +25,8 @@ Sakuio is a lightweight, low-resource self-hosted server monitoring and probe pl
 
 | Repository | Description |
 | --- | --- |
-| [Sakuio](https://github.com/sakuio-monitor/Sakuio) | Server, protocol, database, and Web API |
-| [Sakuio-agent](https://github.com/sakuio-monitor/Sakuio-agent) | Cross-platform node agent |
+| [Sakuio](https://github.com/Russellholmesus/Sakuio) | Server, protocol, database, and Web API |
+| [Sakuio-agent](https://github.com/Russellholmesus/Sakuio-agent) | Cross-platform node agent |
 | [Sakuio-frontend](https://github.com/sakuio-monitor/Sakuio-frontend) | Admin panel and public themes |
 
 ## Quick Start
@@ -38,7 +40,7 @@ Sakuio is a lightweight, low-resource self-hosted server monitoring and probe pl
 ### Start the server
 
 ```bash
-git clone https://github.com/sakuio-monitor/Sakuio.git
+git clone https://github.com/Russellholmesus/Sakuio.git
 cd Sakuio
 
 cargo build --release -p sakuio-server
@@ -56,7 +58,7 @@ On first launch Sakuio creates `config.yaml` in the service working directory (`
 ### One-line install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sakuio-monitor/Sakuio/main/scripts/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Russellholmesus/Sakuio/main/scripts/install.sh | sudo bash
 ```
 
 The installer is now under `scripts/install.sh` and asks for:
@@ -97,17 +99,17 @@ If the configured database cannot be reached, Sakuio starts in setup mode so the
 Create a node in **Servers**, then run the generated installation command on the target machine:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sakuio-monitor/Sakuio-agent/main/install.sh | bash -s -- \
+curl -fsSL https://raw.githubusercontent.com/Russellholmesus/Sakuio-agent/main/install.sh | bash -s -- \
   --endpoint ws://<sakuio-host>:8555 \
   --token "<node-token>"
 ```
 
-See [Sakuio-agent](https://github.com/sakuio-monitor/Sakuio-agent) for all options.
+See [Sakuio-agent](https://github.com/Russellholmesus/Sakuio-agent) for all options.
 
 ### Frontend development
 
 ```bash
-git clone https://github.com/sakuio-monitor/Sakuio-frontend.git
+git clone https://github.com/sakuio-monitor/Sakuio-frontend.git  # upstream; this fork vendors the built admin/theme in frontend-bundle/
 cd Sakuio-frontend
 
 bun install

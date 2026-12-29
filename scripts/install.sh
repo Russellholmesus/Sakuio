@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Sakuio server one-line installer and service manager installer.
 #
-# WARNING (no-remote-control fork): this installer downloads the OFFICIAL
-# upstream release binary, which includes remote control (web terminal /
-# file manager / remote exec). To deploy this fork, build from source
-# instead: cargo build --release -p sakuio-server --features embedded-admin
+# No-remote-control fork (Russellholmesus/Sakuio): downloads this fork's
+# release binary, which has no web terminal / file manager / remote exec
+# and no agent self-update. Upstream: sakuio-monitor/Sakuio.
 #
-# curl -fsSL https://raw.githubusercontent.com/sakuio-monitor/Sakuio/main/scripts/install.sh \
+# curl -fsSL https://raw.githubusercontent.com/Russellholmesus/Sakuio/main/scripts/install.sh \
 #   | sudo bash -s -- [--listen 0.0.0.0:8555] [--github-proxy URL]
 #
 # Options:
@@ -21,7 +20,7 @@
 
 set -euo pipefail
 
-REPO="sakuio-monitor/Sakuio"
+REPO="Russellholmesus/Sakuio"
 VERSION=""
 LISTEN="0.0.0.0:8555"
 INSTALL_DIR="/opt/sakuio"
@@ -408,6 +407,128 @@ svc_logs100() {
   fi
 }
 
+latest_version() {
+  local base latest_url effective api tag
+  base="\$(github_base "\${GITHUB_PROXY:-}")"
+  latest_url="\${base}/Russellholmesus/Sakuio/releases/latest"
+  effective=""
+  if command -v curl >/dev/null 2>&1; then
+    effective="\$(curl -fsSL -o /dev/null -w '%{url_effective}' "\$latest_url" 2>/dev/null || true)"
+  else
+    effective="\$(wget -qO- --max-redirs=5 "\$latest_url" 2>/dev/null || true)"
+  fi
+  if [[ "\$effective" =~ /tag/v([0-9]+\.[0-9]+\.[0-9]+) ]]; then
+    printf '%s' "\${BASH_REMATCH[1]}"
+    return 0
+  fi
+  # Fall back to the GitHub API when the proxy does not expose the redirect.
+  api="https://api.github.com/repos/Russellholmesus/Sakuio/releases/latest"
+  if command -v curl >/dev/null 2>&1; then
+    tag="\$(curl -fsSL -H 'Accept: application/vnd.github+json' "\$api" 2>/dev/null | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)"
+  else
+    tag="\$(wget -qO- "\$api" 2>/dev/null | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)"
+  fi
+  if [[ "\$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf '%s' "\$tag"
+    return 0
+  fi
+  return 1
+}
+
+update_default_theme() {
+  local base="\$1" version="\$2"
+  local url="\${base}/frontend.zip"
+  local dir="\${INSTALL_DIR}/data/theme/SakuioTheme"
+  local tmp newdir
+  tmp="\$(mktemp)"
+  newdir="\$(mktemp -d)"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL --retry 3 -o "\$tmp" "\$url" 2>/dev/null || { rm -rf "\$tmp" "\$newdir"; echo "warning: 默认主题下载失败，保留现有主题" >&2; return 0; }
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "\$tmp" "\$url" 2>/dev/null || { rm -rf "\$tmp" "\$newdir"; echo "warning: 默认主题下载失败，保留现有主题" >&2; return 0; }
+  else
+    rm -rf "\$tmp" "\$newdir"
+    echo "warning: 缺少 curl/wget，跳过默认主题更新" >&2
+    return 0
+  fi
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q -o "\$tmp" -d "\$newdir" || { rm -rf "\$tmp" "\$newdir"; echo "warning: 默认主题解压失败，保留现有主题" >&2; return 0; }
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -m zipfile -e "\$tmp" "\$newdir" || { rm -rf "\$tmp" "\$newdir"; echo "warning: 默认主题解压失败，保留现有主题" >&2; return 0; }
+  else
+    rm -rf "\$tmp" "\$newdir"
+    echo "warning: 缺少 unzip/python3，跳过默认主题更新" >&2
+    return 0
+  fi
+  if [[ ! -f "\$newdir/sakuio-theme.json" && ! -f "\$newdir/komari-theme.json" ]]; then
+    rm -rf "\$tmp" "\$newdir"
+    echo "warning: 默认主题包缺少清单，保留现有主题" >&2
+    return 0
+  fi
+  mkdir -p "\${dir%/*}"
+  rm -rf "\${dir}.backup"
+  [[ -d "\$dir" ]] && mv "\$dir" "\${dir}.backup"
+  if mv "\$newdir" "\$dir"; then
+    rm -rf "\${dir}.backup" "\$tmp"
+    echo "已更新默认主题到 v\${version}"
+  else
+    [[ -d "\${dir}.backup" ]] && mv "\${dir}.backup" "\$dir"
+    rm -rf "\$tmp" "\$newdir"
+    echo "warning: 默认主题替换失败，已恢复旧主题" >&2
+  fi
+}
+
+do_update() {
+  require_root
+  local proxy="\${GITHUB_PROXY:-}"
+  read -r -p "GitHub 加速地址（留空使用官方 GitHub）: " input_proxy
+  [[ -n "\$input_proxy" ]] && proxy="\$input_proxy"
+  local version
+  read -r -p "目标版本（留空安装最新）: " version
+  if [[ -z "\$version" ]]; then
+    version="\$(GITHUB_PROXY="\$proxy" latest_version)" || true
+  fi
+  version="\${version#v}"
+  version="\${version%/}"
+  if [[ ! "\$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "无法获取有效版本号，请手动输入如 0.0.4" >&2
+    return 1
+  fi
+  local os arch asset url tmp
+  case "\$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) echo "不支持的系统" >&2; return 1 ;; esac
+  case "\$(uname -m)" in x86_64|amd64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) echo "不支持的架构" >&2; return 1 ;; esac
+  asset="sakuio-server-\${os}-\${arch}"
+  local base
+  base="\$(github_base "\${proxy:-}")"
+  url="\${base}/Russellholmesus/Sakuio/releases/download/v\${version}/\${asset}"
+  case "\$url" in
+    https://*|http://*) ;;
+    *) echo "无效下载地址: \$url" >&2; return 1 ;;
+  esac
+  tmp="\$(mktemp)"
+  echo "==> 下载 \$url"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fL --retry 3 -o "\$tmp" "\$url" || { rm -f "\$tmp"; return 1; }
+  else
+    wget -qO "\$tmp" "\$url" || { rm -f "\$tmp"; return 1; }
+  fi
+  chmod +x "\$tmp"
+  svc_stop || true
+  cp -p "\$BIN" "\$BIN.bak" 2>/dev/null || true
+  if install -m 755 "\$tmp" "\$BIN.new" && mv "\$BIN.new" "\$BIN"; then
+    rm -f "\$tmp"
+    update_default_theme "\${base}/Russellholmesus/Sakuio/releases/download/v\${version}" "\$version"
+    svc_start || true
+    echo "已更新到 v\${version}"
+  else
+    rm -f "\$tmp"
+    [[ -f "\$BIN.bak" ]] && mv "\$BIN.bak" "\$BIN"
+    svc_start || true
+    echo "更新失败，已回滚" >&2
+    return 1
+  fi
+}
+
 admin_user() {
   local user
   read -r -p "管理员用户名 [admin]: " user
@@ -467,10 +588,11 @@ menu() {
   4) 查看服务状态
   5) 查看实时日志
   6) 查看最近 100 条日志
-  7) 修改用户名
-  8) 修改密码
-  9) 关闭 TOTP
- 10) 查看管理员账号
+  7) 更新程序
+  8) 修改用户名
+  9) 修改密码
+ 10) 关闭 TOTP
+ 11) 查看管理员账号
   0) 退出
 MENU
 }
@@ -483,18 +605,19 @@ if [[ \$# -gt 0 ]]; then
     status) svc_status ;;
     logs) svc_logs ;;
     logs100) svc_logs100 ;;
+    update) do_update ;;
     set-username) shift; "\$BIN" admin set-username "\$@" ;;
     set-password) shift; "\$BIN" admin set-password "\$@" ;;
     disable-totp) shift; "\$BIN" admin disable-totp "\$@" ;;
     list-admins) "\$BIN" admin list ;;
-    *) echo "用法: sakuio [start|stop|restart|status|logs|logs100|set-username|set-password|disable-totp|list-admins]"; exit 1 ;;
+    *) echo "用法: sakuio [start|stop|restart|status|logs|logs100|update|set-username|set-password|disable-totp|list-admins]"; exit 1 ;;
   esac
   exit \$?
 fi
 
 while true; do
   menu
-  read -r -p "请选择 [0-10]: " choice
+  read -r -p "请选择 [0-11]: " choice
   case "\$choice" in
     1) svc_start; pause ;;
     2) svc_stop; pause ;;
@@ -502,10 +625,11 @@ while true; do
     4) svc_status; pause ;;
     5) svc_logs; pause ;;
     6) svc_logs100; pause ;;
-    7) do_username; pause ;;
-    8) do_password; pause ;;
-    9) do_disable_totp; pause ;;
-    10) "\$BIN" admin list; pause ;;
+    7) do_update; pause ;;
+    8) do_username; pause ;;
+    9) do_password; pause ;;
+    10) do_disable_totp; pause ;;
+    11) "\$BIN" admin list; pause ;;
     0) exit 0 ;;
     *) echo "无效选项"; pause ;;
   esac

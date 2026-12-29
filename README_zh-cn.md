@@ -1,5 +1,7 @@
 ![Sakuio](https://socialify.git.ci/sakuio-monitor/Sakuio/image?forks=1&issues=1&language=1&name=1&owner=1&pulls=1&stargazers=1&theme=Light&logo=https%3A%2F%2Fraw.githubusercontent.com%2Fsakuio-monitor%2FSakuio%2Fmain%2Fassets%2Fsakuio-icon.svg)
 
+> **无远程控制 fork**，源自 [sakuio-monitor/Sakuio](https://github.com/sakuio-monitor/Sakuio)：Web 终端、文件管理、远程命令执行、relay 与 Agent 自更新已从源码删除。下面的在线安装下载的是本 fork 的 release。
+
 [English](./README.md) | [简体中文](./README_zh-cn.md)
 
 Sakuio 是一个轻量、低资源占用的自托管服务器探针与监控面板。它通过轻量 Agent 采集节点数据，在 Web 界面中提供实时状态、历史图表、告警通知与主题系统。本分支没有远程控制能力：无 Web 终端、文件管理与远程命令执行，Agent 也没有自更新机制。
@@ -23,8 +25,8 @@ Sakuio 是一个轻量、低资源占用的自托管服务器探针与监控面�
 
 | 项目 | 说明 |
 | --- | --- |
-| [Sakuio](https://github.com/sakuio-monitor/Sakuio) | 中控服务、协议、数据库与 Web API |
-| [Sakuio-agent](https://github.com/sakuio-monitor/Sakuio-agent) | 跨平台节点采集端 |
+| [Sakuio](https://github.com/Russellholmesus/Sakuio) | 中控服务、协议、数据库与 Web API |
+| [Sakuio-agent](https://github.com/Russellholmesus/Sakuio-agent) | 跨平台节点采集端 |
 | [Sakuio-frontend](https://github.com/sakuio-monitor/Sakuio-frontend) | 管理后台与前台主题 |
 
 ## 快速开始
@@ -38,7 +40,7 @@ Sakuio 是一个轻量、低资源占用的自托管服务器探针与监控面�
 ### 启动中控
 
 ```bash
-git clone https://github.com/sakuio-monitor/Sakuio.git
+git clone https://github.com/Russellholmesus/Sakuio.git
 cd Sakuio
 
 cargo build --release -p sakuio-server
@@ -56,7 +58,7 @@ http://0.0.0.0:8555
 ### 一键安装
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sakuio-monitor/Sakuio/main/scripts/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Russellholmesus/Sakuio/main/scripts/install.sh | sudo bash
 ```
 
 安装脚本位于 `scripts/install.sh`，会依次询问：
@@ -97,17 +99,17 @@ SAKUIO_DATABASE_DSN=./data/sakuio.db
 在后台「服务器管理」中新增节点，将生成的安装命令复制到目标服务器执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sakuio-monitor/Sakuio-agent/main/install.sh | bash -s -- \
+curl -fsSL https://raw.githubusercontent.com/Russellholmesus/Sakuio-agent/main/install.sh | bash -s -- \
   --endpoint ws://<中控地址>:8555 \
   --token "<节点 Token>"
 ```
 
-更多参数见 [Sakuio-agent](https://github.com/sakuio-monitor/Sakuio-agent)。
+更多参数见 [Sakuio-agent](https://github.com/Russellholmesus/Sakuio-agent)。
 
 ### 前端开发
 
 ```bash
-git clone https://github.com/sakuio-monitor/Sakuio-frontend.git
+git clone https://github.com/sakuio-monitor/Sakuio-frontend.git  # upstream; this fork vendors the built admin/theme in frontend-bundle/
 cd Sakuio-frontend
 
 bun install
