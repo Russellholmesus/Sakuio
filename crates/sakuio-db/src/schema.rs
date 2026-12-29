@@ -362,37 +362,6 @@ pub static TABLES: &[TableDef] = &[
         ],
     },
     TableDef {
-        name: "exec_tasks",
-        cols: &[
-            req("task_id", Key),
-            req("command", Text),
-            def("clients_json", Text, DS("[]")),
-            req("created_at", Key),
-        ],
-        pk: &["task_id"],
-        fks: &[],
-        indexes: &[],
-    },
-    TableDef {
-        name: "exec_task_results",
-        cols: &[
-            req("task_id", Key),
-            req("client_uuid", Key),
-            def("result", Text, DS("")),
-            opt("exit_code", Int),
-            opt("finished_at", Key),
-            req("created_at", Key),
-        ],
-        pk: &["task_id", "client_uuid"],
-        fks: &[Fk {
-            name: "fk_exec_task_results_task",
-            col: "task_id",
-            ref_table: "exec_tasks",
-            ref_col: "task_id",
-        }],
-        indexes: &[],
-    },
-    TableDef {
         name: "notification_channel_instances",
         cols: &[
             req("id", Key),
@@ -933,7 +902,10 @@ pub async fn recover_legacy_dictionary(pool: &DbPool, prefix: &str) -> Result<()
     } else {
         ""
     };
-    for (target, source, column) in [(&nodes, "node_uuid", "uuid"), (&keys, "metric_key", "metric_key")] {
+    for (target, source, column) in [
+        (&nodes, "node_uuid", "uuid"),
+        (&keys, "metric_key", "metric_key"),
+    ] {
         sqlx::query(&format!(
             "{insert} INTO {target} ({column}) SELECT DISTINCT {source} FROM {legacy}{suffix}"
         ))

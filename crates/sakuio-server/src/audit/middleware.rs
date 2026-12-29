@@ -38,15 +38,14 @@ fn should_audit(method: &Method, path: &str) -> bool {
     ) {
         return true;
     }
-    // Sensitive reads/downloads and webshell upgrades are audited too.
+    // Sensitive reads/downloads are audited too.
     method == Method::GET
         && (path == "/api/admin/settings/database"
             || path.ends_with("/settings/backup")
             || path.starts_with("/api/admin/logs")
             || path.starts_with("/api/admin/pprof/")
             || path.ends_with("/themes/:short/preview")
-            || (path.contains("/themes/") && path.ends_with("/preview"))
-            || (path.contains("/nodes/") && (path.ends_with("/shell") || path.contains("/fs/"))))
+            || (path.contains("/themes/") && path.ends_with("/preview")))
 }
 
 /// Best-effort client address. Reverse-proxy headers are checked in priority

@@ -4,7 +4,7 @@ use super::ping::ping_stats_for_node;
 use chrono::{TimeZone, Utc};
 use sakuio_board::BoardStateStore;
 use sakuio_db::{ClientRepository, PublicClientRow};
-use sakuio_protocol::{BasicInfoParams, AGENT_VERSION_RANGE_MAX, AGENT_VERSION_RANGE_MIN};
+use sakuio_protocol::BasicInfoParams;
 use serde_json::{json, Value};
 
 pub const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -45,8 +45,6 @@ pub fn version_info() -> Value {
         "hash": "sakuio",
         "build_time": option_env!("SAKUIO_BUILD_EPOCH").unwrap_or("0"),
         "build_commit": option_env!("SAKUIO_BUILD_COMMIT").unwrap_or("unknown"),
-        "agent_min": AGENT_VERSION_RANGE_MIN,
-        "agent_max": AGENT_VERSION_RANGE_MAX,
     })
 }
 

@@ -2,10 +2,10 @@
 
 [English](./README.md) | [简体中文](./README_zh-cn.md)
 
-Sakuio 是一个轻量、低资源占用的自托管服务器探针与监控面板。它通过轻量 Agent 采集节点数据，在 Web 界面中提供实时状态、历史图表、远程工作台、告警通知与主题系统。
+Sakuio 是一个轻量、低资源占用的自托管服务器探针与监控面板。它通过轻量 Agent 采集节点数据，在 Web 界面中提供实时状态、历史图表、告警通知与主题系统。本分支没有远程控制能力：无 Web 终端、文件管理与远程命令执行，Agent 也没有自更新机制。
 
 > [!IMPORTANT]
-> Sakuio 具备服务器状态采集和远程管理能力。部署前请确认你拥有目标服务器的管理权限，并自行配置访问控制、TLS、账号权限和备份策略。因配置不当或未授权使用产生的风险与后果由部署者承担。
+> Sakuio 只采集服务器状态，不能控制目标服务器。部署前请自行配置访问控制、TLS、账号权限和备份策略。因配置不当或未授权使用产生的风险与后果由部署者承担。
 
 ## 特性
 
@@ -13,7 +13,6 @@ Sakuio 是一个轻量、低资源占用的自托管服务器探针与监控面�
 - **实时监控**：CPU、内存、Swap、磁盘、网络、负载、温度、连接数、进程数与 GPU
 - **多种实时通道**：SSE、WebSocket、HTTP 轮询，可在主题配置中切换
 - **历史图表**：支持负载、延迟、网络等指标的时间范围查询
-- **远程工作台**：Web 终端、文件管理、在线编辑与远程命令执行
 - **主题系统**：主题安装、配置、预览与切换
 - **Komari 主题兼容**：现有 Komari 主题可以直接安装使用
 - **多数据库**：SQLite、PostgreSQL、MySQL、MariaDB
@@ -122,7 +121,7 @@ bun run dev:public
 
 默认主题基于 [lyimoexiao/komari-theme-naive](https://github.com/lyimoexiao/komari-theme-naive) 修改而来。
 
-工作台等部分前端代码基于 [komari-monitor/komari](https://github.com/komari-monitor/komari) 主仓库进行适配与重构。
+部分前端代码基于 [komari-monitor/komari](https://github.com/komari-monitor/komari) 主仓库进行适配与重构。
 
 前端保持 Komari 主题协议兼容，已有 Komari 主题可以无缝接入。主题加载、配置管理和实时数据通道经过针对性优化，注重资源占用与响应速度。
 
@@ -169,5 +168,5 @@ Sakuio/
 ## 致谢
 
 - 默认主题基于 [komari-theme-naive](https://github.com/lyimoexiao/komari-theme-naive)
-- 工作台等部分前端代码基于 [Komari 主仓库](https://github.com/komari-monitor/komari)
+- 部分前端代码基于 [Komari 主仓库](https://github.com/komari-monitor/komari)
 - 感谢所有为 Sakuio 提交代码、反馈问题和提供建议的贡献者

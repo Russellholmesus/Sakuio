@@ -263,12 +263,9 @@ async fn summary(state: &AppState, sampler: &mut Sampler) -> Summary {
     sampler.last_alloc_at = std::time::Instant::now();
     let db_metrics = database_metrics(state, sampler).await;
     let board = state.board.memory_stats().await;
-    let relay = state.relay.stats().await;
     let db_connections = state.db.inner().size() as u64;
     let agent_cache = board.estimated_bytes;
-    let websocket = (board.online + relay.sessions)
-        .saturating_mul(64 * 1024)
-        .saturating_add(relay.buffered_bytes);
+    let websocket = board.online.saturating_mul(64 * 1024);
     let database_bytes = db_connections.saturating_mul(256 * 1024);
     let other = runtime.heap_inuse.saturating_sub(
         agent_cache
@@ -319,7 +316,7 @@ async fn summary(state: &AppState, sampler: &mut Sampler) -> Summary {
             MemoryItem {
                 key: "websocket".into(),
                 bytes: websocket,
-                detail: format!("{} sessions", board.online + relay.sessions),
+                detail: format!("{} sessions", board.online),
             },
             MemoryItem {
                 key: "database".into(),
@@ -370,7 +367,7 @@ async fn summary(state: &AppState, sampler: &mut Sampler) -> Summary {
             MemoryItem {
                 key: "websocket".into(),
                 bytes: websocket,
-                detail: format!("{} sessions", board.online + relay.sessions),
+                detail: format!("{} sessions", board.online),
             },
             MemoryItem {
                 key: "database".into(),
@@ -394,7 +391,7 @@ async fn summary(state: &AppState, sampler: &mut Sampler) -> Summary {
         agent_cache,
         agent_nodes: board.nodes,
         websocket,
-        websocket_sessions: board.online + relay.sessions,
+        websocket_sessions: board.online,
         database: database_bytes,
         database_connections: db_connections,
         other: 0,
@@ -409,7 +406,7 @@ async fn summary(state: &AppState, sampler: &mut Sampler) -> Summary {
         format_bytes(agent_cache),
         board.nodes,
         format_bytes(websocket),
-        board.online + relay.sessions,
+        board.online,
         format_bytes(database_bytes),
         db_connections,
         format_bytes(other)

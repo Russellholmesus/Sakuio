@@ -4,7 +4,6 @@
 mod frame;
 mod memory;
 mod registry;
-mod relay;
 mod session;
 mod state;
 mod transport;
@@ -12,7 +11,6 @@ mod transport;
 pub use frame::BoardFrame;
 pub use memory::{BoardMemoryStats, MemoryBoardStore};
 pub use registry::{BoardTransportRegistry, TransportPlugin};
-pub use relay::RelayKind;
 pub use session::{BoardSession, BoardSessionHandler, SharedBoardSessionHandler};
 pub use state::{
     BoardStateStore, CommandCursor, CommandEnvelope, Presence, RuntimeSnapshot, StateError,

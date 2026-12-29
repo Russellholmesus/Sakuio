@@ -2,19 +2,16 @@ use async_trait::async_trait;
 use sakuio_board::{BoardSessionHandler, BoardStateStore, CommandCursor, StateError};
 use sakuio_db::ClientRepository;
 use sakuio_db::DbPool;
-use sakuio_db::{ExecRepository, PingRepository};
+use sakuio_db::PingRepository;
 use sakuio_metric::MetricWriter;
 use sakuio_protocol::{
     AgentPingBatchResultParams, AgentPingResultParams, BasicInfoParams, ControlMessage, ControlOp,
-    HelloParams, RemoteExecResultParams, SyncReqParams, SyncRespParams, TelemetryBatch,
-    WelcomeParams, METHOD_AGENT_PING_BATCH_RESULT, METHOD_AGENT_PING_RESULT,
-    METHOD_REMOTE_EXEC_RESULT,
+    HelloParams, SyncReqParams, SyncRespParams, TelemetryBatch, WelcomeParams,
+    METHOD_AGENT_PING_BATCH_RESULT, METHOD_AGENT_PING_RESULT,
 };
 use std::{sync::Arc, time::Duration};
 
 use crate::ingest::IngestPipeline;
-use crate::remote::parse_file_result;
-use crate::RemoteHub;
 
 const SNAPSHOT_TTL: Duration = Duration::from_secs(120);
 /// Hard cap so a compromised node cannot allocate an unbounded telemetry batch.
@@ -29,7 +26,6 @@ pub struct LinkSessionHandler {
     db: DbPool,
     board: Arc<dyn BoardStateStore>,
     ingest: IngestPipeline,
-    remote: Option<Arc<RemoteHub>>,
     geo_wake: Option<Arc<dyn Fn() + Send + Sync>>,
     last_seen_write: tokio::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>,
     pending_last_seen: Arc<tokio::sync::Mutex<std::collections::HashMap<String, (u64, u64, u64)>>>,
@@ -73,7 +69,6 @@ impl LinkSessionHandler {
             db,
             board,
             ingest,
-            remote: None,
             geo_wake: None,
             // Avoid one UPDATE per 1s telemetry batch per node.
             last_seen_write: tokio::sync::Mutex::new(std::collections::HashMap::new()),
@@ -84,11 +79,6 @@ impl LinkSessionHandler {
     /// Registers a callback fired after a node reports new basic information.
     pub fn with_geo_wake(mut self, wake: Arc<dyn Fn() + Send + Sync>) -> Self {
         self.geo_wake = Some(wake);
-        self
-    }
-
-    pub fn with_remote_hub(mut self, remote: Arc<RemoteHub>) -> Self {
-        self.remote = Some(remote);
         self
     }
 
@@ -214,10 +204,6 @@ impl BoardSessionHandler for LinkSessionHandler {
                     node_uuid: node_uuid.to_string(),
                     node_token: clients.token_by_uuid(node_uuid).await.ok().flatten(),
                     telemetry_interval_ms: interval_ms,
-                    agent_version_range: Some(sakuio_protocol::AgentVersionRange {
-                        min: sakuio_protocol::AGENT_VERSION_RANGE_MIN.to_string(),
-                        max: sakuio_protocol::AGENT_VERSION_RANGE_MAX.to_string(),
-                    }),
                 };
                 Ok(vec![ControlMessage::new(
                     ControlOp::Welcome,
@@ -296,16 +282,8 @@ impl BoardSessionHandler for LinkSessionHandler {
                 Ok(vec![out])
             }
             ControlOp::CmdResult => {
-                if let Some(hub) = &self.remote {
-                    if let Some(result) = parse_file_result(&msg.p) {
-                        let _ = hub.resolve_result_async(result).await;
-                    }
-                }
                 if let Err(e) = self.ingest_ping_result(node_uuid, &msg.p).await {
                     tracing::warn!(node_uuid = %node_uuid, error = %e, "ping result ingest failed");
-                }
-                if let Err(e) = self.ingest_exec_result(&msg.p).await {
-                    tracing::warn!(node_uuid = %node_uuid, error = %e, "exec result ingest failed");
                 }
                 Ok(Vec::new())
             }
@@ -391,24 +369,6 @@ fn state_err(e: StateError) -> String {
 }
 
 impl LinkSessionHandler {
-    async fn ingest_exec_result(&self, payload: &serde_json::Value) -> Result<(), String> {
-        let method = payload.get("method").and_then(|v| v.as_str()).unwrap_or("");
-        if method != METHOD_REMOTE_EXEC_RESULT {
-            return Ok(());
-        }
-        let params: RemoteExecResultParams = serde_json::from_value(payload.clone())
-            .map_err(|e| format!("exec result params: {e}"))?;
-        ExecRepository::new(&self.db)
-            .finish_result(
-                &params.task_id,
-                &params.client_uuid,
-                &params.result,
-                params.exit_code,
-            )
-            .await
-            .map_err(|e| e.to_string())
-    }
-
     async fn ingest_ping_result(
         &self,
         node_uuid: &str,

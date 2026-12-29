@@ -91,30 +91,6 @@ pub struct HelloParams {
     pub capabilities: Vec<String>,
 }
 
-/// Board-advertised compatible agent version range (inclusive bounds).
-/// 面板声明的兼容 Agent 版本区间（含边界）。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AgentVersionRange {
-    pub min: String,
-    pub max: String,
-}
-
-/// 兼容区间随面板发布维护：协议变更或新增兼容 Agent 版本时同步调整。
-/// Agent 自动更新只升到该区间内的最新版本；旧面板未下发区间时 Agent 保守地只升当前版本线。
-pub const AGENT_VERSION_RANGE_MIN: &str = "0.0.10";
-pub const AGENT_VERSION_RANGE_MAX: &str = "0.2.5";
-
-/// Method for board-triggered agent self-update.
-/// 面板触发 Agent 自更新的方法名。
-pub const METHOD_AGENT_UPDATE: &str = "agent.update";
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AgentUpdateParams {
-    /// Exact release tag/version to install, e.g. `0.0.4` or `v0.0.4`.
-    #[serde(default)]
-    pub target_version: Option<String>,
-}
-
 /// Server welcome payload after token authentication.
 /// Token 鉴权通过后服务端下发的 welcome 载荷。
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -130,10 +106,6 @@ pub struct WelcomeParams {
     /// 遥测采集/上报间隔（毫秒，1000 = 1 秒）。
     #[serde(default = "default_telemetry_interval_ms")]
     pub telemetry_interval_ms: u64,
-    /// Compatible agent version range advertised by the board.
-    /// 面板声明的兼容 Agent 版本区间，自动更新以此为上界。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent_version_range: Option<AgentVersionRange>,
 }
 
 /// Default telemetry interval when the board does not send one.

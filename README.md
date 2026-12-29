@@ -2,10 +2,10 @@
 
 [English](./README.md) | [简体中文](./README_zh-cn.md)
 
-Sakuio is a lightweight, low-resource self-hosted server monitoring and probe platform. A small agent collects node metrics, while the web interface provides live status, historical charts, a remote workbench, alerts, and a theme system.
+Sakuio is a lightweight, low-resource self-hosted server monitoring and probe platform. A small agent collects node metrics, while the web interface provides live status, historical charts, alerts, and a theme system. This fork has no remote-control capability: no web terminal, file manager, or remote command execution, and agents have no self-update mechanism.
 
 > [!IMPORTANT]
-> Sakuio can collect server metrics and perform remote management. Before deployment, make sure you are authorized to manage every target server, and configure access control, TLS, account permissions, and backups appropriately. Risks and consequences from misconfiguration or unauthorized use are the deployer's responsibility.
+> Sakuio collects server metrics only; it cannot control target servers. Before deployment, configure access control, TLS, account permissions, and backups appropriately. Risks and consequences from misconfiguration or unauthorized use are the deployer's responsibility.
 
 ## Features
 
@@ -13,7 +13,6 @@ Sakuio is a lightweight, low-resource self-hosted server monitoring and probe pl
 - **Live monitoring**: CPU, memory, swap, disk, network, load, temperature, connections, processes, and GPU
 - **Multiple live transports**: SSE, WebSocket, and HTTP polling, selectable in the theme configuration
 - **Historical charts**: time-range queries for load, latency, network, and other metrics
-- **Remote workbench**: web terminal, file manager, online editing, and remote command execution
 - **Theme system**: install, configure, preview, and switch themes
 - **Komari theme compatibility**: existing Komari themes can be installed and used directly
 - **Multiple databases**: SQLite, PostgreSQL, MySQL, and MariaDB

@@ -10,7 +10,7 @@
 | 服务端 | `cargo build --release -p sakuio-server` |
 | Agent | `cargo build --release`（Sakuio-agent） |
 | 主库 / 指标库 | SQLite（colocated） |
-| 负载 | 100 个真实 Agent 进程，采集 5s，`--disable-remote-control --disable-auto-update`；loopback |
+| 负载 | 100 个真实 Agent 进程，采集 5s；loopback |
 | 测量 | `scripts/procmem.py`（Linux `/proc/<pid>/status` 的 VmRSS） |
 
 ## Agent 优化前后

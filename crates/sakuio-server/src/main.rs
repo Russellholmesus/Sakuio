@@ -1,4 +1,3 @@
-mod agent_version;
 mod alloc_metrics;
 mod api;
 mod audit;
@@ -19,8 +18,6 @@ mod notification_api;
 mod ping_scheduler;
 mod pprof_api;
 mod presence_watcher;
-mod relay;
-mod remote;
 mod site_settings;
 mod theme;
 mod theme_api;
@@ -35,9 +32,8 @@ use axum::{
     Router,
 };
 use ping_scheduler::PingScheduler;
-use relay::RelayBroker;
 use sakuio_board::{BoardStateStore, MemoryBoardStore};
-use sakuio_core::{AgentCommandBus, LinkSessionHandler, RemoteHub};
+use sakuio_core::{AgentCommandBus, LinkSessionHandler};
 use sakuio_db::{ClientRepository, DbPool, InstallService, PingRepository};
 use sakuio_metric::{MetricWriter, MetricWriterConfig};
 use sakuio_notify::Registry;
@@ -62,9 +58,6 @@ pub struct AppState {
     pub board: Arc<MemoryBoardStore>,
     pub command_bus: AgentCommandBus,
     pub ping_scheduler: Arc<PingScheduler>,
-    pub remote: Arc<RemoteHub>,
-    pub relay: RelayBroker,
-    pub exec_streams: remote::ExecStreamRegistry,
     pub notify: Registry,
     pub link: WsLinkState,
     pub metric: Arc<database_api::MetricRuntime>,
@@ -368,11 +361,8 @@ async fn main() -> anyhow::Result<()> {
         command_bus.clone(),
     ));
     let metric_writer = Arc::new(metric_writer);
-    let remote = Arc::new(RemoteHub::default());
-    let relay = RelayBroker::new();
     let link_handler = Arc::new(
         LinkSessionHandler::with_memory_board(pool.clone(), board.clone(), metric_writer)
-            .with_remote_hub(remote.clone())
             .with_geo_wake(Arc::new(crate::geoip_resolver::wake_geo_resolver)),
     );
 
@@ -399,9 +389,6 @@ async fn main() -> anyhow::Result<()> {
         board: board.clone(),
         command_bus,
         ping_scheduler,
-        remote,
-        relay,
-        exec_streams: remote::ExecStreamRegistry::default(),
         notify,
         link,
         metric: metric_runtime,
@@ -420,18 +407,12 @@ async fn main() -> anyhow::Result<()> {
     app_state.ddns.spawn();
     site_settings::bootstrap_defaults(&app_state).await;
 
-    let admin_protected = remote::fs_routes()
-        .route("/api/admin/nodes/:uuid/shell", get(remote::shell_ws))
+    let admin_protected = Router::new()
         .route(
             "/api/admin/clients",
             get(api::list_admin_clients).post(api::add_client),
         )
         .route("/api/admin/clients/stream", get(api::stream_admin_clients))
-        .route("/api/admin/agents/version", get(api::agent_version))
-        .route(
-            "/api/admin/clients/:uuid/update-agent",
-            post(api::update_admin_agent),
-        )
         .route("/api/admin/clients/sync", post(api::sync_admin_clients))
         .route(
             "/api/admin/clients/:uuid",
@@ -452,7 +433,6 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/admin/ping/delete", post(web::rpc::admin_ping_delete))
         .route("/api/admin/ping/edit", post(web::rpc::admin_ping_edit))
         .route("/api/admin/ping/order", post(web::rpc::admin_ping_order))
-        .route("/api/admin/task/exec", post(remote::exec_task))
         .route(
             "/api/admin/settings/database",
             get(database_api::get_database_info).put(database_api::update_database),
@@ -468,14 +448,6 @@ async fn main() -> anyhow::Result<()> {
         .route(
             "/api/admin/settings/database/migrate/status",
             get(database_api::migration_status),
-        )
-        .route(
-            "/api/admin/task/:task_id/result",
-            get(remote::exec_task_results),
-        )
-        .route(
-            "/api/admin/task/:task_id/clients/:uuid/stream",
-            get(remote::exec_stream_ws),
         )
         .route(
             "/api/admin/notification/types",
@@ -610,7 +582,6 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/logout", get(auth::logout))
         .route("/api/me", get(auth::session_me))
         .merge(admin_protected)
-        .route("/api/agent/relay/:relay_id", get(remote::agent_relay_ws))
         .route(WS_LINK_PATH, get(api::agent_link))
         .route("/api/install/status", get(api::install_status))
         .route("/api/install/database", post(api::install_database))
@@ -670,7 +641,9 @@ async fn shutdown_signal() {
     };
     #[cfg(unix)]
     let terminate = async {
-        if let Ok(mut signal) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        if let Ok(mut signal) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
             signal.recv().await;
         } else {
             std::future::pending::<()>().await;

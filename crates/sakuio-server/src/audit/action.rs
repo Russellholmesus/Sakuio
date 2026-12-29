@@ -7,12 +7,6 @@ pub const ADMIN_OPERATION: &str = "ADMIN_OPERATION";
 
 pub fn classify(method: &Method, path: &str) -> &'static str {
     let path = path.trim_end_matches('/');
-    if path.contains("/nodes/") && path.ends_with("/shell") {
-        return "WEB_TERMINAL_OPEN";
-    }
-    if path.contains("/fs/") {
-        return classify_file(method, path);
-    }
     if path.starts_with("/api/admin/account") {
         return if path.ends_with("/username") {
             "ACCOUNT_USERNAME_CHANGE"
@@ -61,17 +55,11 @@ pub fn classify(method: &Method, path: &str) -> &'static str {
             _ => "DDNS_RECORD_VIEW",
         };
     }
-    if path.ends_with("/update-agent") {
-        return "AGENT_UPDATE_SEND";
-    }
     if path.starts_with("/api/admin/clients") {
         return classify_clients(method, path);
     }
     if path.starts_with("/api/admin/ping") {
         return classify_ping(method, path);
-    }
-    if path == "/api/admin/task/exec" {
-        return "COMMAND_EXEC";
     }
     if path.starts_with("/api/admin/settings/database") {
         return classify_database(method, path);
@@ -110,54 +98,6 @@ pub fn classify(method: &Method, path: &str) -> &'static str {
         };
     }
     ADMIN_OPERATION
-}
-
-fn classify_file(method: &Method, path: &str) -> &'static str {
-    if path.ends_with("/fs/raw") {
-        return if method == Method::GET {
-            "FILE_DOWNLOAD"
-        } else {
-            "FILE_UPLOAD"
-        };
-    }
-    if path.ends_with("/fs/text") {
-        return if method == Method::GET {
-            "FILE_READ"
-        } else {
-            "FILE_EDIT"
-        };
-    }
-    if path.ends_with("/fs/mkdir") {
-        return "FILE_MKDIR";
-    }
-    if path.ends_with("/fs/delete") {
-        return "FILE_DELETE";
-    }
-    if path.ends_with("/fs/move") {
-        return "FILE_MOVE";
-    }
-    if path.ends_with("/fs/rename") {
-        return "FILE_RENAME";
-    }
-    if path.ends_with("/fs/chmod") {
-        return "FILE_CHMOD";
-    }
-    if path.ends_with("/fs/search") {
-        return "FILE_SEARCH";
-    }
-    if method == Method::GET {
-        return "FILE_LIST";
-    }
-    if path.ends_with("/fs/trash/restore") {
-        return "FILE_TRASH_RESTORE";
-    }
-    if path.ends_with("/fs/trash/empty") {
-        return "FILE_TRASH_EMPTY";
-    }
-    if path.ends_with("/fs/trash/delete") {
-        return "FILE_TRASH_DELETE";
-    }
-    "FILE_OPERATION"
 }
 
 fn classify_clients(method: &Method, path: &str) -> &'static str {
@@ -309,35 +249,12 @@ pub fn category_actions(category: &str) -> Option<&'static [&'static str]> {
         "SERVER_TRAFFIC_RESET",
         "SERVER_TOKEN_VIEW",
         "SERVER_INSTALL_COMMAND_VIEW",
-        "AGENT_UPDATE_SEND",
-        "AGENT_UPDATE_SUCCESS",
-        "AGENT_UPDATE_FAILED",
         "AGENT_LINK_OPEN",
         "AGENT_AUTH_FAILED",
         "AGENT_AUTODISCOVERY_REGISTER",
         "AGENT_AUTODISCOVERY_REJECTED",
         "AGENT_VERSION_REJECTED",
         "AGENT_RATE_LIMITED",
-    ];
-    const TERMINAL: &[&str] = &[
-        "WEB_TERMINAL_OPEN",
-        "WEB_TERMINAL_CLOSE",
-        "COMMAND_EXEC",
-        "FILE_UPLOAD",
-        "FILE_DOWNLOAD",
-        "FILE_READ",
-        "FILE_EDIT",
-        "FILE_DELETE",
-        "FILE_MKDIR",
-        "FILE_MOVE",
-        "FILE_RENAME",
-        "FILE_CHMOD",
-        "FILE_SEARCH",
-        "FILE_LIST",
-        "FILE_TRASH_RESTORE",
-        "FILE_TRASH_EMPTY",
-        "FILE_TRASH_DELETE",
-        "FILE_OPERATION",
     ];
     const THEME: &[&str] = &[
         "THEME_UPLOAD",
@@ -404,7 +321,6 @@ pub fn category_actions(category: &str) -> Option<&'static [&'static str]> {
     match category {
         "auth" => Some(AUTH),
         "server" => Some(SERVER),
-        "terminal" => Some(TERMINAL),
         "theme" => Some(THEME),
         "settings" => Some(SETTINGS),
         "database" => Some(DATABASE),
@@ -429,18 +345,6 @@ mod tests {
             "SERVER_BATCH_DELETE"
         );
         assert_eq!(
-            classify(&Method::GET, "/api/admin/nodes/abc/fs/raw"),
-            "FILE_DOWNLOAD"
-        );
-        assert_eq!(
-            classify(&Method::DELETE, "/api/admin/nodes/abc/fs/delete"),
-            "FILE_DELETE"
-        );
-        assert_eq!(
-            classify(&Method::GET, "/api/admin/nodes/abc/shell"),
-            "WEB_TERMINAL_OPEN"
-        );
-        assert_eq!(
             classify(&Method::POST, "/api/admin/themes/demo/apply"),
             "THEME_APPLY"
         );
@@ -448,12 +352,7 @@ mod tests {
             classify(&Method::PUT, "/api/admin/unknown"),
             ADMIN_OPERATION
         );
-        for action in [
-            "SERVER_DELETE",
-            "WEB_TERMINAL_OPEN",
-            "FILE_UPLOAD",
-            "THEME_APPLY",
-        ] {
+        for action in ["SERVER_DELETE", "THEME_APPLY"] {
             assert!(!matches!(
                 action,
                 "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
@@ -462,13 +361,11 @@ mod tests {
     }
 
     #[test]
-    fn categories_cover_server_and_terminal_events() {
+    fn categories_cover_server_events() {
         assert!(category_actions("server")
             .unwrap()
             .contains(&"SERVER_ONLINE"));
-        assert!(category_actions("terminal")
-            .unwrap()
-            .contains(&"WEB_TERMINAL_CLOSE"));
+        assert!(category_actions("terminal").is_none());
         assert!(category_actions("unknown").is_none());
     }
 }

@@ -6,7 +6,6 @@ mod audit;
 mod clients;
 mod db_test;
 mod dialect;
-mod exec;
 mod geo_cache;
 mod install;
 mod maintenance;
@@ -33,7 +32,6 @@ pub use db_test::{test_config_database, TestDbRequest};
 pub use dialect::{
     is_same_database, normalize_dsn, quote_ident, render_sql, DbPool, DbTx, DB_QUERIES, DB_WRITES,
 };
-pub use exec::ExecRepository;
 pub use geo_cache::{GeoCacheRepository, GeoCacheRow};
 pub use install::{
     canonical_driver, complete_install, open_bootstrap_db, CompleteInstallRequest, InstallOutcome,

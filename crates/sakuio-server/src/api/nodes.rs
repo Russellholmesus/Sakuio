@@ -8,10 +8,7 @@ use axum::{
 };
 use sakuio_board::BoardStateStore;
 use sakuio_db::{AdminClientPatch, ClientRepository, NewClient, PingRepository};
-use sakuio_protocol::{
-    AgentUpdateParams, ConfigParams, ControlMessage, ControlOp, AGENT_VERSION_RANGE_MAX,
-    METHOD_AGENT_UPDATE,
-};
+use sakuio_protocol::{ConfigParams, ControlMessage, ControlOp};
 use serde::Deserialize;
 use std::convert::Infallible;
 use std::time::Duration;
@@ -92,7 +89,11 @@ pub async fn list_admin_clients(
 ) -> impl IntoResponse {
     let repo = ClientRepository::new(&state.db);
     match repo
-        .list_admin_page(query.cursor.as_deref(), query.limit, query.search.as_deref())
+        .list_admin_page(
+            query.cursor.as_deref(),
+            query.limit,
+            query.search.as_deref(),
+        )
         .await
     {
         Ok(mut page) => {
@@ -204,13 +205,13 @@ pub async fn stream_admin_clients(
                 loop {
                     interval.tick().await;
                     match admin_clients_snapshot(
-                    &state,
-                    cursor.as_deref(),
-                    limit,
-                    search.as_deref(),
-                )
-                .await
-                {
+                        &state,
+                        cursor.as_deref(),
+                        limit,
+                        search.as_deref(),
+                    )
+                    .await
+                    {
                         Ok(payload) => {
                             let json = payload.to_string();
                             if json == last_json {
@@ -441,77 +442,5 @@ pub async fn batch_set_group(
             )
                 .into_response()
         }
-    }
-}
-
-/// Current agent release supported by this board.
-/// 当前面板支持的最新 Agent 版本。
-pub async fn agent_version(_user: crate::auth::AdminUser) -> impl IntoResponse {
-    match crate::agent_version::latest_supported(AGENT_VERSION_RANGE_MAX).await {
-        Ok(version) => (
-            StatusCode::OK,
-            Json(serde_json::json!({
-                "version": version,
-                "board_max": AGENT_VERSION_RANGE_MAX,
-            })),
-        )
-            .into_response(),
-        Err(error) => (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({ "message": error })),
-        )
-            .into_response(),
-    }
-}
-
-/// Ask a live agent to self-update immediately.
-/// 指示在线 Agent 立即自更新。
-pub async fn update_admin_agent(
-    State(state): State<AppState>,
-    Path(uuid): Path<String>,
-    _user: crate::auth::AdminUser,
-) -> impl IntoResponse {
-    let target_version = match crate::agent_version::latest_supported(AGENT_VERSION_RANGE_MAX).await
-    {
-        Ok(Some(version)) => version,
-        Ok(None) => {
-            return (
-                StatusCode::CONFLICT,
-                Json(serde_json::json!({ "message": "当前兼容区间内没有可用的 Agent Release" })),
-            )
-                .into_response();
-        }
-        Err(error) => {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(serde_json::json!({ "message": error })),
-            )
-                .into_response();
-        }
-    };
-    let payload = serde_json::to_value(AgentUpdateParams {
-        target_version: Some(target_version.clone()),
-    })
-    .unwrap_or(serde_json::Value::Null);
-    let message = ControlMessage::new(
-        ControlOp::Cmd,
-        serde_json::json!({
-            "method": METHOD_AGENT_UPDATE,
-            "payload": payload,
-        }),
-    );
-    if state.command_bus.push(&uuid, message).await {
-        tracing::info!(uuid = %uuid, target = %target_version, "agent update command sent");
-        (
-            StatusCode::ACCEPTED,
-            Json(serde_json::json!({ "success": true, "target_version": target_version })),
-        )
-            .into_response()
-    } else {
-        (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({ "message": "Agent 当前离线，无法立即更新" })),
-        )
-            .into_response()
     }
 }

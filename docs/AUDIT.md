@@ -10,7 +10,7 @@
 |------|------|
 | `created_at` | UTC 毫秒时间 |
 | `actor` / `actor_id` | 管理员用户名 / 用户 ID |
-| `action` | 系统语义动作，如 `SERVER_DELETE`、`WEB_TERMINAL_OPEN`、`FILE_UPLOAD`、`THEME_APPLY`、`LOGIN`；**不使用 HTTP 方法作为日志类型** |
+| `action` | 系统语义动作，如 `SERVER_DELETE`、`THEME_APPLY`、`LOGIN`；**不使用 HTTP 方法作为日志类型** |
 | `target` | 操作对象（去掉 `/api/admin/` 前缀的路径） |
 | `detail` | 请求体/查询参数脱敏摘要，或非 JSON 请求体大小摘要 |
 | `ip` | 客户端 IP（优先 `X-Forwarded-For` / `X-Real-IP`） |
@@ -23,11 +23,8 @@
 审计中间件挂在管理员鉴权之后：
 
 - 所有 `/api/admin/**` 的 `POST`/`PUT`/`PATCH`/`DELETE`；
-- 敏感读取：数据库信息、备份下载、Web 终端打开、远程文件浏览/下载/读取/搜索；
-- Web 终端打开与关闭（含操作者、IP、UA、目标节点）；
-- 远程文件上传、下载、编辑、删除、移动、重命名、权限修改、回收站；
+- 敏感读取：数据库信息、备份下载；
 - 服务器创建、修改、删除、批量删除、分组、排序、流量重置；
-- 远程命令执行；
 - 服务器上线/下线（Agent 连接、断开、心跳超时、启动清理），记录节点 IP；
 - 登录成功、失败（未知用户、错误密码、2FA 缺失/错误）、登出（显式同步写入）；
 - 安装完成/目标库失败（显式同步写入）。
@@ -74,7 +71,7 @@ GET /api/admin/logs?limit=50&cursor=<id>&actor=&category=&ip=&q=&from=&to=
 }
 ```
 
-`category` 为用户可见分类：`auth`、`server`、`terminal`、`theme`、`settings`、`database`、`notification`、`ping`；后端映射为对应语义动作集合。
+`category` 为用户可见分类：`auth`、`server`、`theme`、`settings`、`database`、`notification`、`ping`；后端映射为对应语义动作集合。
 
 `q` 为 `target` 前缀匹配；`from`/`to` 为 `created_at` 范围（ISO 时间）。日志列表的动作列只显示语义名称，不显示 HTTP 方法；旧记录的 HTTP 方法会统一显示为“其他操作”。
 
