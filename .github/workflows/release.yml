@@ -25,18 +25,10 @@ jobs:
         include:
           # Linux: static musl, same target family as Sakuio-agent.
           - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, asset: sakuio-server-linux-amd64, zig: true }
-          - { os: ubuntu-24.04, target: i686-unknown-linux-musl, asset: sakuio-server-linux-386, zig: true }
           - { os: ubuntu-24.04, target: aarch64-unknown-linux-musl, asset: sakuio-server-linux-arm64, zig: true }
-          - { os: ubuntu-24.04, target: armv7-unknown-linux-musleabihf, asset: sakuio-server-linux-arm, zig: true }
-          - { os: ubuntu-24.04, target: loongarch64-unknown-linux-musl, asset: sakuio-server-linux-loong64, zig: true }
-          - { os: ubuntu-24.04, target: riscv64gc-unknown-linux-musl, asset: sakuio-server-linux-riscv64, zig: true }
           # Windows native.
           - { os: windows-2022, target: x86_64-pc-windows-msvc, asset: sakuio-server-windows-amd64.exe, zig: false }
-          - { os: windows-2022, target: i686-pc-windows-msvc, asset: sakuio-server-windows-386.exe, zig: false }
           - { os: windows-2022, target: aarch64-pc-windows-msvc, asset: sakuio-server-windows-arm64.exe, zig: false }
-          # macOS native (installer supports darwin).
-          - { os: macos-15-intel, target: aarch64-apple-darwin, asset: sakuio-server-darwin-arm64, zig: false }
-          - { os: macos-15-intel, target: x86_64-apple-darwin, asset: sakuio-server-darwin-amd64, zig: false }
 
     steps:
       - uses: actions/checkout@v4

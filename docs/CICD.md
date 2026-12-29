@@ -31,16 +31,8 @@ Sakuio-frontend（前端）
    | 目标 | 目标三元组 | 工具链 | 资产名 |
    |---|---|---|---|
    | linux x86_64 | `x86_64-unknown-linux-musl` | cargo-zigbuild | `sakuio-agent-linux-amd64` |
-   | linux i686 | `i686-unknown-linux-musl` | cargo-zigbuild | `sakuio-agent-linux-386` |
    | linux aarch64 | `aarch64-unknown-linux-musl` | cargo-zigbuild | `sakuio-agent-linux-arm64` |
-   | linux armv7 | `armv7-unknown-linux-musleabihf` | cargo-zigbuild | `sakuio-agent-linux-arm` |
-   | linux loongarch64 | `loongarch64-unknown-linux-musl` | cargo-zigbuild | `sakuio-agent-linux-loong64` |
-   | linux riscv64 | `riscv64gc-unknown-linux-musl` | cargo-zigbuild | `sakuio-agent-linux-riscv64` |
-   | freebsd x86_64 | 原生 FreeBSD | FreeBSD VM + rust | `sakuio-agent-freebsd-amd64` |
-   | darwin aarch64 | `aarch64-apple-darwin` | 原生 | `sakuio-agent-darwin-arm64` |
-   | darwin x86_64 | `x86_64-apple-darwin` | 原生 | `sakuio-agent-darwin-amd64` |
    | windows x86_64 | `x86_64-pc-windows-msvc` | MSVC | `sakuio-agent-windows-amd64.exe` |
-   | windows i686 | `i686-pc-windows-msvc` | MSVC | `sakuio-agent-windows-386.exe` |
    | windows aarch64 | `aarch64-pc-windows-msvc` | MSVC | `sakuio-agent-windows-arm64.exe` |
 
    说明：
@@ -49,13 +41,8 @@ Sakuio-frontend（前端）
      不依赖目标机的 glibc 版本；同一资产可在旧版和新版发行版直接运行。
      Release 构建会校验产物不是动态链接。zig 从官方归档直装
      `0.15.2`（实测可用；`setup-zig` 镜像不稳、builds 目录只留最新版）。
-   - FreeBSD x86_64 通过 `vmactions/freebsd-vm` 在真实 FreeBSD 环境中构建，
-     产物使用系统 libc（BSD 没有 musl）。
-   - **MIPS 暂不提供**：Rust 上游已移除 mips 预编译 std
-     （新版 rustup 对旧通道也拒绝下载），且 zig 不支持 MIPS。后续如需
-     mips/mipsel，可评估 nightly `-Z build-std` 自行编标准库的方案。
-   - macOS 在 `macos-14`（Apple Silicon）上原生编译并交叉出 x86_64。
-   - Windows 在 `windows-2022` 上用 MSVC 交叉编译 386 / arm64。
+   - 本 fork 只发布 Linux / Windows 的 amd64 与 arm64。
+   - Windows 在 `windows-2022` 上用 MSVC 交叉编译 arm64。
 
 2. `release` job：合并全部产物，发布到对应 tag 的 GitHub Release
    （自动生成 release notes）。
@@ -98,13 +85,8 @@ CI 中访问。
 | 目标 | 资产名 |
 |---|---|
 | linux x86_64 | `sakuio-server-linux-amd64`（static musl） |
-| linux i686 | `sakuio-server-linux-386`（static musl） |
 | linux aarch64 | `sakuio-server-linux-arm64`（static musl） |
-| linux armv7 | `sakuio-server-linux-arm`（static musl） |
-| linux loongarch64 | `sakuio-server-linux-loong64`（static musl） |
-| linux riscv64 | `sakuio-server-linux-riscv64`（static musl） |
 | windows x86_64 | `sakuio-server-windows-amd64.exe` |
-| windows i686 | `sakuio-server-windows-386.exe` |
 | windows arm64 | `sakuio-server-windows-arm64.exe` |
 
 同一 Release 还包含管理端构建产物和 `frontend.zip`；服务端以
