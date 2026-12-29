@@ -35,8 +35,8 @@ jobs:
           - { os: windows-2022, target: i686-pc-windows-msvc, asset: sakuio-server-windows-386.exe, zig: false }
           - { os: windows-2022, target: aarch64-pc-windows-msvc, asset: sakuio-server-windows-arm64.exe, zig: false }
           # macOS native (installer supports darwin).
-          - { os: macos-14, target: aarch64-apple-darwin, asset: sakuio-server-darwin-arm64, zig: false }
-          - { os: macos-14, target: x86_64-apple-darwin, asset: sakuio-server-darwin-amd64, zig: false }
+          - { os: macos-15, target: aarch64-apple-darwin, asset: sakuio-server-darwin-arm64, zig: false }
+          - { os: macos-15, target: x86_64-apple-darwin, asset: sakuio-server-darwin-amd64, zig: false }
 
     steps:
       - uses: actions/checkout@v4
